@@ -1,0 +1,22 @@
+version: '3.8'
+
+services:
+  dental-ai:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: dental_ai_service
+    ports:
+      - "8000:8000"
+    environment:
+      - DENTAL_API_KEY=${DENTAL_API_KEY:-}
+      - PYTHONUNBUFFERED=1
+    deploy:
+      resources:
+        limits:
+          cpus: '2.0'
+          memory: 2048M
+        reservations:
+          cpus: '0.5'
+          memory: 512M
+    restart: unless-stopped

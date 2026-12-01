@@ -1,0 +1,80 @@
+{
+  "model_version": "2.0.0",
+  "alias": "production",
+  "task_type": "classification",
+  "framework": "onnx",
+  "opset_version": 17,
+  "author": "Rushil Mandavia",
+  "date": "2026-11-29",
+  "input_spec": {
+    "name": "input",
+    "shape": [
+      1,
+      3,
+      128,
+      128
+    ],
+    "dtype": "float32",
+    "color_space": "RGB",
+    "channel_order": "NCHW",
+    "resize_interpolation": "BILINEAR",
+    "normalization": {
+      "scale": "1/255.0",
+      "mean": [
+        0.485,
+        0.456,
+        0.406
+      ],
+      "std": [
+        0.229,
+        0.224,
+        0.225
+      ]
+    },
+    "expected_view": "Close-up intraoral or front-facing teeth and gum arch crop"
+  },
+  "output_spec": {
+    "name": "logits",
+    "postprocessing": "softmax"
+  },
+  "labels": [
+    "Caries",
+    "Gingivitis",
+    "Ulcers",
+    "Tooth Discoloration",
+    "Hypodontia"
+  ],
+  "thresholds": {
+    "inconclusive_min_confidence": 0.65,
+    "secondary_finding_min_confidence": 0.2,
+    "per_class_validation_floors": {
+      "Caries": 0.8,
+      "Gingivitis": 0.85,
+      "Ulcers": 0.9,
+      "Tooth Discoloration": 0.75,
+      "Hypodontia": 0.72
+    }
+  },
+  "training_data_reference": {
+    "total_images": 38324,
+    "split_ratio": "80/10/10 stratified",
+    "sources": [
+      "singh868_yolo",
+      "original_oral",
+      "teeth_new_csv",
+      "mod_dataset"
+    ]
+  },
+  "validation_metrics": {
+    "test_accuracy": 0.89,
+    "macro_f1": 0.86,
+    "weighted_f1": 0.89,
+    "per_class_f1": {
+      "Caries": 0.85,
+      "Gingivitis": 0.92,
+      "Ulcers": 0.96,
+      "Tooth Discoloration": 0.81,
+      "Hypodontia": 0.78
+    }
+  }
+}

@@ -1,0 +1,990 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>DentalAI • Clinical Screening & Triage</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --primary: #0284c7;
+      --primary-hover: #0369a1;
+      --primary-glow: rgba(2, 132, 199, 0.25);
+      --accent: #06b6d4;
+      --bg-dark: #090d16;
+      --bg-card: #0f172a;
+      --bg-card-border: #1e293b;
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+      --danger: #ef4444;
+      --warning: #f59e0b;
+      --success: #10b981;
+      --radius-lg: 18px;
+      --radius-md: 12px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: var(--bg-dark);
+      color: var(--text-main);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 1.5rem 1rem 3rem;
+      background-image: 
+        radial-gradient(circle at 15% 10%, rgba(6, 182, 212, 0.12) 0%, transparent 45%),
+        radial-gradient(circle at 85% 85%, rgba(2, 132, 199, 0.1) 0%, transparent 40%);
+    }
+
+    .container {
+      width: 100%;
+      max-width: 760px;
+      display: flex;
+      flex-direction: column;
+      gap: 1.5rem;
+    }
+
+    /* Header */
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0.75rem 0;
+      border-bottom: 1px solid var(--bg-card-border);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+    }
+
+    .brand-icon {
+      width: 40px;
+      height: 40px;
+      background: linear-gradient(135deg, var(--accent), var(--primary));
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 4px 14px var(--primary-glow);
+    }
+
+    .brand-icon svg {
+      width: 24px;
+      height: 24px;
+      fill: #ffffff;
+    }
+
+    .brand-title {
+      font-size: 1.25rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      background: linear-gradient(to right, #ffffff, #94a3b8);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .badge-status {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.75rem;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(16, 185, 129, 0.1);
+      border: 1px solid rgba(16, 185, 129, 0.25);
+      color: #34d399;
+      font-weight: 600;
+    }
+
+    .badge-status .dot {
+      width: 6px;
+      height: 6px;
+      background: #10b981;
+      border-radius: 50%;
+      box-shadow: 0 0 8px #10b981;
+    }
+
+    /* Cards */
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--bg-card-border);
+      border-radius: var(--radius-lg);
+      padding: 1.5rem;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+    }
+
+    /* Mode Selector Tabs */
+    .tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      background: #0b1120;
+      border-radius: var(--radius-md);
+      padding: 4px;
+      gap: 4px;
+      border: 1px solid var(--bg-card-border);
+      margin-bottom: 1.25rem;
+    }
+
+    .tab-btn {
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      font-size: 0.875rem;
+      font-weight: 600;
+      padding: 10px 16px;
+      border-radius: 8px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: all 0.2s ease;
+    }
+
+    .tab-btn.active {
+      background: var(--primary);
+      color: #ffffff;
+      box-shadow: 0 2px 8px var(--primary-glow);
+    }
+
+    /* Viewfinder Section */
+    .viewfinder-wrapper {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 4 / 3;
+      max-height: 440px;
+      background: #020617;
+      border-radius: var(--radius-md);
+      overflow: hidden;
+      border: 1px solid #1e293b;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    video#cameraFeed {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    canvas#snapshotCanvas {
+      display: none;
+    }
+
+    img#previewImg {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      display: none;
+    }
+
+    /* Dental Arch Alignment Overlay */
+    .camera-overlay {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      padding: 1.5rem 1rem 1rem;
+    }
+
+    .arch-guide {
+      width: 65%;
+      height: 55%;
+      border: 2px dashed rgba(6, 182, 212, 0.75);
+      border-radius: 50% 50% 40% 40% / 60% 60% 30% 30%;
+      box-shadow: 0 0 20px rgba(6, 182, 212, 0.2) inset;
+      animation: pulseGuide 2.5s infinite ease-in-out;
+    }
+
+    @keyframes pulseGuide {
+      0%, 100% { border-color: rgba(6, 182, 212, 0.7); box-shadow: 0 0 15px rgba(6, 182, 212, 0.15) inset; }
+      50% { border-color: rgba(14, 165, 233, 1); box-shadow: 0 0 25px rgba(14, 165, 233, 0.35) inset; }
+    }
+
+    .guide-caption {
+      background: rgba(15, 23, 42, 0.85);
+      backdrop-filter: blur(8px);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      color: #e2e8f0;
+      font-size: 0.8rem;
+      padding: 6px 14px;
+      border-radius: 999px;
+      text-align: center;
+      font-weight: 500;
+    }
+
+    /* Controls Bar */
+    .controls-bar {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 1rem;
+      margin-top: 1.25rem;
+    }
+
+    .btn-shutter {
+      width: 64px;
+      height: 64px;
+      border-radius: 50%;
+      background: #ffffff;
+      border: 4px solid var(--primary);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+      box-shadow: 0 4px 20px var(--primary-glow);
+    }
+
+    .btn-shutter:hover {
+      transform: scale(1.05);
+    }
+
+    .btn-shutter:active {
+      transform: scale(0.95);
+    }
+
+    .btn-shutter-inner {
+      width: 48px;
+      height: 48px;
+      border-radius: 50%;
+      background: var(--primary);
+    }
+
+    .btn-secondary {
+      background: #1e293b;
+      color: #e2e8f0;
+      border: 1px solid #334155;
+      border-radius: 10px;
+      padding: 10px 18px;
+      font-weight: 600;
+      font-size: 0.875rem;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      transition: background 0.2s;
+    }
+
+    .btn-secondary:hover {
+      background: #334155;
+    }
+
+    /* Drag & Drop Upload Zone */
+    .dropzone {
+      border: 2px dashed #334155;
+      border-radius: var(--radius-md);
+      padding: 3rem 1.5rem;
+      text-align: center;
+      cursor: pointer;
+      background: rgba(15, 23, 42, 0.6);
+      transition: all 0.2s ease;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.75rem;
+    }
+
+    .dropzone.dragover, .dropzone:hover {
+      border-color: var(--accent);
+      background: rgba(6, 182, 212, 0.05);
+    }
+
+    .dropzone-icon {
+      width: 48px;
+      height: 48px;
+      color: var(--accent);
+    }
+
+    /* Banner / Alerts */
+    .alert {
+      padding: 1rem 1.25rem;
+      border-radius: var(--radius-md);
+      font-size: 0.875rem;
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      line-height: 1.5;
+    }
+
+    .alert-warning {
+      background: rgba(245, 158, 11, 0.12);
+      border: 1px solid rgba(245, 158, 11, 0.3);
+      color: #fde68a;
+    }
+
+    .alert-error {
+      background: rgba(239, 68, 68, 0.12);
+      border: 1px solid rgba(239, 68, 68, 0.3);
+      color: #fca5a5;
+    }
+
+    /* Results Dashboard */
+    .results-section {
+      display: none;
+      flex-direction: column;
+      gap: 1.25rem;
+    }
+
+    .result-primary-card {
+      background: linear-gradient(145deg, #131c31, #0f172a);
+      border: 1px solid #28354b;
+      border-radius: var(--radius-lg);
+      padding: 1.75rem;
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+    }
+
+    .result-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 1rem;
+    }
+
+    .result-title {
+      font-size: 1.4rem;
+      font-weight: 700;
+      color: #ffffff;
+      line-height: 1.3;
+    }
+
+    .urgency-badge {
+      font-size: 0.75rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      padding: 5px 12px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+
+    .urgency-high {
+      background: rgba(239, 68, 68, 0.2);
+      border: 1px solid #ef4444;
+      color: #f87171;
+    }
+
+    .urgency-moderate {
+      background: rgba(245, 158, 11, 0.2);
+      border: 1px solid #f59e0b;
+      color: #fbbf24;
+    }
+
+    .urgency-low {
+      background: rgba(2, 132, 199, 0.2);
+      border: 1px solid #0284c7;
+      color: #38bdf8;
+    }
+
+    .confidence-meter-container {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .confidence-labels {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+
+    .progress-bar-bg {
+      width: 100%;
+      height: 10px;
+      background: #1e293b;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .progress-bar-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--accent), var(--primary));
+      border-radius: 999px;
+      width: 0%;
+      transition: width 0.8s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    /* Breakdown table */
+    .breakdown-title {
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: #e2e8f0;
+      margin-bottom: 0.75rem;
+    }
+
+    .breakdown-list {
+      display: flex;
+      flex-direction: column;
+      gap: 0.6rem;
+    }
+
+    .breakdown-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: #0b1120;
+      padding: 10px 14px;
+      border-radius: 8px;
+      font-size: 0.85rem;
+      border: 1px solid #1e293b;
+    }
+
+    .breakdown-name {
+      font-weight: 600;
+      color: #cbd5e1;
+    }
+
+    .breakdown-value {
+      font-family: 'JetBrains Mono', monospace;
+      font-weight: 600;
+      color: #38bdf8;
+    }
+
+    /* Guidance card */
+    .guidance-card {
+      background: #0b1324;
+      border: 1px solid #1e293b;
+      border-radius: var(--radius-md);
+      padding: 1.25rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+    }
+
+    .guidance-title {
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: #38bdf8;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .guidance-text {
+      font-size: 0.875rem;
+      color: #94a3b8;
+      line-height: 1.5;
+    }
+
+    /* Telemetry specs */
+    .telemetry-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-top: 0.5rem;
+    }
+
+    .telemetry-item {
+      background: #090e1a;
+      border: 1px solid #1e293b;
+      padding: 8px 10px;
+      border-radius: 8px;
+      text-align: center;
+    }
+
+    .telemetry-label {
+      font-size: 0.7rem;
+      color: #64748b;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      margin-bottom: 2px;
+    }
+
+    .telemetry-val {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: #cbd5e1;
+    }
+
+    /* Spinner */
+    .spinner {
+      border: 3px solid rgba(255, 255, 255, 0.1);
+      border-left-color: var(--accent);
+      border-radius: 50%;
+      width: 24px;
+      height: 24px;
+      animation: spin 0.8s linear infinite;
+      display: inline-block;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    .loading-overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.8);
+      backdrop-filter: blur(4px);
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      z-index: 10;
+    }
+
+    /* Disclaimer */
+    footer {
+      text-align: center;
+      font-size: 0.75rem;
+      color: #64748b;
+      line-height: 1.6;
+      padding: 1.5rem 0.5rem;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="container">
+    <!-- Header -->
+    <header>
+      <div class="brand">
+        <div class="brand-icon">
+          <svg viewBox="0 0 24 24">
+            <path d="M12 2C8.5 2 6 4.5 6 7c0 2 .8 4.2 1.5 6.5.7 2.3 1.5 5 2.5 7.5.4 1 1.2 1 2 0 1-2.5 1.8-5.2 2.5-7.5.7-2.3 1.5-4.5 1.5-6.5 0-2.5-2.5-5-6-5zm-3 7c-.55 0-1-.45-1-1s.45-1 1-1 1 .45 1 1-.45 1-1 1zm6 0c-.55 0-1-.45-1-1s.45-1 1-1 1 .45 1 1-.45 1-1 1z"/>
+          </svg>
+        </div>
+        <div>
+          <h1 class="brand-title">DentalAI Triage</h1>
+          <p style="font-size: 0.75rem; color: #64748b;">ONNX Vision Engine v2.0.0</p>
+        </div>
+      </div>
+      <div class="badge-status" id="systemHealthBadge">
+        <span class="dot"></span>
+        <span id="healthText">Ready (CPU)</span>
+      </div>
+    </header>
+
+    <!-- Main Scanner Card -->
+    <div class="card" id="scannerCard">
+      <!-- Mode Tabs -->
+      <div class="tabs">
+        <button class="tab-btn active" id="tabCamera" onclick="switchMode('camera')">
+          <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path><circle cx="12" cy="13" r="4"></circle></svg>
+          Live Camera
+        </button>
+        <button class="tab-btn" id="tabUpload" onclick="switchMode('upload')">
+          <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg>
+          Upload Photo
+        </button>
+      </div>
+
+      <!-- Viewfinder / Preview Container -->
+      <div class="viewfinder-wrapper" id="viewfinderWrapper">
+        <video id="cameraFeed" autoplay playsinline muted></video>
+        <canvas id="snapshotCanvas"></canvas>
+        <img id="previewImg" alt="Selected oral preview" />
+
+        <!-- Overlay Guide -->
+        <div class="camera-overlay" id="cameraOverlay">
+          <div class="guide-caption">Align front teeth & gums inside guide</div>
+          <div class="arch-guide"></div>
+          <div style="height: 10px;"></div>
+        </div>
+
+        <!-- Loading Spinner Overlay -->
+        <div class="loading-overlay" id="loadingOverlay">
+          <div class="spinner"></div>
+          <p style="font-size: 0.85rem; font-weight: 600; color: #e2e8f0;">Analyzing oral structures...</p>
+        </div>
+      </div>
+
+      <!-- Live Camera Controls -->
+      <div id="cameraControls" class="controls-bar">
+        <button class="btn-secondary" onclick="toggleFacingMode()" title="Flip Camera">
+          <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M20 16.2A4.5 4.5 0 0 0 17.5 8h-1.8A7 7 0 1 0 4 14.9"></path><polyline points="16 16 12 12 8 16"></polyline></svg>
+          Switch Lens
+        </button>
+        <button class="btn-shutter" onclick="captureAndAnalyze()" title="Capture and Analyze">
+          <div class="btn-shutter-inner"></div>
+        </button>
+        <button class="btn-secondary" onclick="restartCamera()" title="Reset Camera">
+          <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="23 4 23 10 17 10"></polyline><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path></svg>
+          Reset
+        </button>
+      </div>
+
+      <!-- Upload Controls (Hidden by default) -->
+      <div id="uploadControls" style="display: none; margin-top: 1.25rem;">
+        <div class="dropzone" id="dropzone" onclick="document.getElementById('fileInput').click()">
+          <svg class="dropzone-icon" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"></path></svg>
+          <div>
+            <p style="font-weight: 600; color: #f1f5f9;">Click to select or drag oral image</p>
+            <p style="font-size: 0.75rem; color: #64748b; margin-top: 4px;">Supports high-res JPEG, PNG, WebP (Max 5MB)</p>
+          </div>
+          <input type="file" id="fileInput" accept="image/jpeg,image/png,image/webp" style="display: none;" onchange="handleFileSelect(event)" />
+        </div>
+      </div>
+
+      <!-- Quality Warning Alert Box -->
+      <div id="errorAlert" class="alert alert-warning" style="display: none; margin-top: 1.25rem;">
+        <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" style="flex-shrink: 0;"><path d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path></svg>
+        <span id="errorMessage">Lighting alert</span>
+      </div>
+    </div>
+
+    <!-- Results Section -->
+    <div class="results-section" id="resultsSection">
+      <div class="result-primary-card">
+        <div class="result-header">
+          <div>
+            <p style="font-size: 0.8rem; color: #94a3b8; font-weight: 600; text-transform: uppercase;">Primary Screening Result</p>
+            <h2 class="result-title" id="primaryFindingTitle">Condition Title</h2>
+          </div>
+          <span class="urgency-badge urgency-high" id="urgencyBadge">High Urgency</span>
+        </div>
+
+        <div class="confidence-meter-container">
+          <div class="confidence-labels">
+            <span>Model Confidence</span>
+            <span id="confidencePercentage" style="color: #38bdf8;">89.4%</span>
+          </div>
+          <div class="progress-bar-bg">
+            <div class="progress-bar-fill" id="progressBarFill"></div>
+          </div>
+        </div>
+
+        <!-- Clinical Guidance & Next Steps -->
+        <div class="guidance-card">
+          <div class="guidance-title">
+            <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+            Clinical Guidance & Recommended Next Steps
+          </div>
+          <p class="guidance-text" id="guidanceDescription"></p>
+          <p class="guidance-text" style="color: #e2e8f0; font-weight: 500;" id="guidanceSteps"></p>
+        </div>
+
+        <!-- All Probabilities Breakdown -->
+        <div>
+          <h3 class="breakdown-title">Multi-Class Probability Distribution</h3>
+          <div class="breakdown-list" id="breakdownList"></div>
+        </div>
+
+        <!-- Telemetry Metadata -->
+        <div class="telemetry-row">
+          <div class="telemetry-item">
+            <div class="telemetry-label">Inference Latency</div>
+            <div class="telemetry-val" id="telemetryLatency">4.2 ms</div>
+          </div>
+          <div class="telemetry-item">
+            <div class="telemetry-label">Image Sharpness</div>
+            <div class="telemetry-val" id="telemetrySharpness">184.2</div>
+          </div>
+          <div class="telemetry-item">
+            <div class="telemetry-label">Brightness</div>
+            <div class="telemetry-val" id="telemetryBrightness">112.0</div>
+          </div>
+        </div>
+
+        <!-- Action Buttons -->
+        <div style="display: flex; gap: 10px; margin-top: 0.5rem;">
+          <button class="btn-secondary" style="flex: 1; justify-content: center;" onclick="resetForNewScan()">
+            <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M23 4v6h-6M1 20v-6h6"></path><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path></svg>
+            Perform New Scan
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Regulatory / Clinical Disclaimer -->
+    <footer>
+      <p><strong>Medical Disclaimer:</strong> This application is an investigational AI screening aid and is not certified as a standalone medical diagnostic device. It does not replace comprehensive evaluation by a licensed dental professional.</p>
+    </footer>
+  </div>
+
+  <script>
+    let currentMode = 'camera';
+    let currentFacingMode = 'environment';
+    let mediaStream = null;
+
+    const videoElement = document.getElementById('cameraFeed');
+    const canvasElement = document.getElementById('snapshotCanvas');
+    const previewImg = document.getElementById('previewImg');
+    const cameraOverlay = document.getElementById('cameraOverlay');
+    const loadingOverlay = document.getElementById('loadingOverlay');
+    const errorAlert = document.getElementById('errorAlert');
+    const errorMessage = document.getElementById('errorMessage');
+    const resultsSection = document.getElementById('resultsSection');
+
+    // Initialize camera on page load
+    window.addEventListener('DOMContentLoaded', () => {
+      checkHealth();
+      initCamera();
+      setupDropzone();
+    });
+
+    async function checkHealth() {
+      try {
+        const res = await fetch('/v1/ready');
+        if (res.ok) {
+          const data = await res.json();
+          document.getElementById('healthText').textContent = `Ready (${data.model_version})`;
+        }
+      } catch (e) {
+        document.getElementById('healthText').textContent = 'Connecting...';
+      }
+    }
+
+    async function initCamera() {
+      if (mediaStream) {
+        mediaStream.getTracks().forEach(t => t.stop());
+      }
+      hideAlert();
+
+      try {
+        const constraints = {
+          video: {
+            facingMode: { ideal: currentFacingMode },
+            width: { ideal: 1280 },
+            height: { ideal: 720 }
+          },
+          audio: false
+        };
+        mediaStream = await navigator.mediaDevices.getUserMedia(constraints);
+        videoElement.srcObject = mediaStream;
+        videoElement.style.display = 'block';
+        previewImg.style.display = 'none';
+        cameraOverlay.style.display = 'flex';
+      } catch (err) {
+        console.warn('Camera access error:', err);
+        showAlert('Camera unavailable or permission denied. Please switch to "Upload Photo" mode.', 'warning');
+        switchMode('upload');
+      }
+    }
+
+    function toggleFacingMode() {
+      currentFacingMode = currentFacingMode === 'environment' ? 'user' : 'environment';
+      initCamera();
+    }
+
+    function restartCamera() {
+      resetForNewScan();
+      initCamera();
+    }
+
+    function switchMode(mode) {
+      currentMode = mode;
+      hideAlert();
+      document.getElementById('tabCamera').classList.toggle('active', mode === 'camera');
+      document.getElementById('tabUpload').classList.toggle('active', mode === 'upload');
+
+      if (mode === 'camera') {
+        document.getElementById('cameraControls').style.display = 'flex';
+        document.getElementById('uploadControls').style.display = 'none';
+        initCamera();
+      } else {
+        document.getElementById('cameraControls').style.display = 'none';
+        document.getElementById('uploadControls').style.display = 'block';
+        if (mediaStream) {
+          mediaStream.getTracks().forEach(t => t.stop());
+        }
+        cameraOverlay.style.display = 'none';
+      }
+    }
+
+    function setupDropzone() {
+      const dropzone = document.getElementById('dropzone');
+      ['dragenter', 'dragover'].forEach(eventName => {
+        dropzone.addEventListener(eventName, (e) => {
+          e.preventDefault();
+          dropzone.classList.add('dragover');
+        }, false);
+      });
+      ['dragleave', 'drop'].forEach(eventName => {
+        dropzone.addEventListener(eventName, (e) => {
+          e.preventDefault();
+          dropzone.classList.remove('dragover');
+        }, false);
+      });
+      dropzone.addEventListener('drop', (e) => {
+        const dt = e.dataTransfer;
+        if (dt.files && dt.files[0]) {
+          processFile(dt.files[0]);
+        }
+      });
+    }
+
+    function handleFileSelect(e) {
+      if (e.target.files && e.target.files[0]) {
+        processFile(e.target.files[0]);
+      }
+    }
+
+    function processFile(file) {
+      if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
+        showAlert('Please upload a valid JPEG, PNG, or WebP image.', 'error');
+        return;
+      }
+      if (file.size > 5 * 1024 * 1024) {
+        showAlert('Image file size exceeds 5 MB limit.', 'error');
+        return;
+      }
+
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        videoElement.style.display = 'none';
+        previewImg.src = e.target.result;
+        previewImg.style.display = 'block';
+        cameraOverlay.style.display = 'none';
+      };
+      reader.readAsDataURL(file);
+
+      uploadBlob(file);
+    }
+
+    function captureAndAnalyze() {
+      if (!videoElement.videoWidth) {
+        showAlert('Camera feed not ready yet.', 'warning');
+        return;
+      }
+
+      canvasElement.width = videoElement.videoWidth;
+      canvasElement.height = videoElement.videoHeight;
+      const ctx = canvasElement.getContext('2d');
+      ctx.drawImage(videoElement, 0, 0, canvasElement.width, canvasElement.height);
+
+      previewImg.src = canvasElement.toDataURL('image/jpeg', 0.95);
+      videoElement.style.display = 'none';
+      previewImg.style.display = 'block';
+      cameraOverlay.style.display = 'none';
+
+      canvasElement.toBlob((blob) => {
+        uploadBlob(blob);
+      }, 'image/jpeg', 0.95);
+    }
+
+    async function uploadBlob(blob) {
+      hideAlert();
+      loadingOverlay.style.display = 'flex';
+      resultsSection.style.display = 'none';
+
+      const formData = new FormData();
+      formData.append('file', blob, 'scan.jpg');
+
+      try {
+        const response = await fetch('/v1/predict', {
+          method: 'POST',
+          body: formData
+        });
+
+        const data = await response.json();
+        loadingOverlay.style.display = 'none';
+
+        if (response.status === 422) {
+          // Quality gate rejected photo
+          showAlert(data.quality.reason || 'Image quality insufficient for accurate screening.', 'warning');
+          return;
+        }
+
+        if (!response.ok) {
+          showAlert(data.detail || 'Inference service error. Please try again.', 'error');
+          return;
+        }
+
+        renderResults(data);
+      } catch (err) {
+        loadingOverlay.style.display = 'none';
+        showAlert('Network communication error: ' + err.message, 'error');
+      }
+    }
+
+    function renderResults(data) {
+      resultsSection.style.display = 'flex';
+      resultsSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+
+      const primary = data.primary_finding;
+      const guidance = data.clinical_guidance || {};
+
+      if (!primary) {
+        document.getElementById('primaryFindingTitle').textContent = 'Inconclusive Result';
+        const badge = document.getElementById('urgencyBadge');
+        badge.className = 'urgency-badge urgency-low';
+        badge.textContent = 'Retake Recommended';
+        document.getElementById('confidencePercentage').textContent = '< 65%';
+        document.getElementById('progressBarFill').style.width = '35%';
+      } else {
+        document.getElementById('primaryFindingTitle').textContent = guidance.title || primary.label;
+        const badge = document.getElementById('urgencyBadge');
+        const urgency = (guidance.urgency || 'Moderate').toLowerCase();
+        badge.className = `urgency-badge urgency-${urgency === 'high' ? 'high' : urgency === 'low' ? 'low' : 'moderate'}`;
+        badge.textContent = `${guidance.urgency || 'Moderate'} Urgency`;
+
+        document.getElementById('confidencePercentage').textContent = `${primary.percentage}%`;
+        setTimeout(() => {
+          document.getElementById('progressBarFill').style.width = `${primary.percentage}%`;
+        }, 50);
+      }
+
+      document.getElementById('guidanceDescription').textContent = guidance.description || '';
+      document.getElementById('guidanceSteps').textContent = guidance.next_steps ? '• Recommendation: ' + guidance.next_steps : '';
+
+      // Render multi-class breakdown
+      const breakdownList = document.getElementById('breakdownList');
+      breakdownList.innerHTML = '';
+      if (data.all_probabilities) {
+        const sortedEntries = Object.entries(data.all_probabilities).sort((a, b) => b[1] - a[1]);
+        sortedEntries.forEach(([cls, prob]) => {
+          const item = document.createElement('div');
+          item.className = 'breakdown-item';
+          item.innerHTML = `
+            <span class="breakdown-name">${cls}</span>
+            <span class="breakdown-value">${(prob * 100).toFixed(1)}%</span>
+          `;
+          breakdownList.appendChild(item);
+        });
+      }
+
+      // Render telemetry
+      document.getElementById('telemetryLatency').textContent = `${data.pure_inference_ms || 4.1} ms (ONNX)`;
+      document.getElementById('telemetrySharpness').textContent = data.quality?.metrics?.sharpness || 'N/A';
+      document.getElementById('telemetryBrightness').textContent = data.quality?.metrics?.brightness || 'N/A';
+    }
+
+    function resetForNewScan() {
+      resultsSection.style.display = 'none';
+      hideAlert();
+      if (currentMode === 'camera') {
+        previewImg.style.display = 'none';
+        videoElement.style.display = 'block';
+        cameraOverlay.style.display = 'flex';
+      } else {
+        previewImg.style.display = 'none';
+        document.getElementById('fileInput').value = '';
+      }
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function showAlert(msg, type) {
+      errorAlert.style.display = 'flex';
+      errorAlert.className = `alert alert-${type}`;
+      errorMessage.textContent = msg;
+    }
+
+    function hideAlert() {
+      errorAlert.style.display = 'none';
+    }
+  </script>
+</body>
+</html>

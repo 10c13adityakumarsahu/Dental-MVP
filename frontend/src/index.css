@@ -1,0 +1,238 @@
+:root {
+  --navy-dark: #0d254b;
+  --navy-btn: #0d254b;
+  --spruce: #0d254b;
+  --ochre: #2563eb;
+  --teal: #0d9488;
+  --text-dark: #0f172a;
+  --text-muted: #64748b;
+  --border-light: #e2e8f0;
+  --bg-sand: #f8fafc;
+  --bg-slate: #f4f7fb;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  -webkit-font-smoothing: antialiased;
+}
+
+html, body {
+  width: 100%;
+  min-height: 100vh;
+  margin: 0;
+  padding: 0;
+  font-family: 'DM Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  color: var(--text-dark);
+  background-color: #ffffff;
+  overflow-x: hidden;
+}
+
+.dashboard-layout h1,
+.dashboard-layout h2,
+.dashboard-layout h3 {
+  font-family: 'Domine', Georgia, serif;
+}
+
+/* Full-Bleed Page Container */
+.full-page-container {
+  width: 100%;
+  min-height: 100vh;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Dashboard Workspace Layout — Dentiva Clean Surface */
+.dashboard-layout {
+  display: flex;
+  height: 100vh;
+  width: 100%;
+  margin: 0 auto;
+  overflow: hidden;
+  background-color: #f4f7fb;
+}
+
+.dashboard-sidebar {
+  width: 248px;
+  background-color: #0d254b;
+  padding: 1.75rem 1.25rem;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  flex-shrink: 0;
+  border-right: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.dashboard-main {
+  flex: 1;
+  padding: 1.75rem 2.25rem;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+.palette-card {
+  background-color: #ffffff;
+  border-radius: 16px;
+  padding: 1.5rem;
+  border: 1px solid #e2e8f0;
+  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.03);
+}
+
+.stat-pill-card {
+  background-color: #ffffff;
+  border-radius: 14px;
+  padding: 1rem 1.25rem;
+  color: #0f172a;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border: 1px solid #e2e8f0;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.02);
+}
+
+.stat-pill-ochre {
+  border-left: 3px solid #2563eb;
+}
+
+.stat-pill-spruce {
+  border-left: 3px solid #0d254b;
+}
+
+.stat-pill-teal {
+  border-left: 3px solid #0d9488;
+}
+
+/* Spinner */
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+.spinner {
+  width: 24px;
+  height: 24px;
+  border: 3px solid rgba(13, 37, 75, 0.14);
+  border-top-color: #0d254b;
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+
+.dt-stats-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 1rem;
+}
+
+.dt-camera-grid {
+  display: grid;
+  grid-template-columns: 320px 1fr;
+  gap: 1.25rem;
+  align-items: stretch;
+}
+
+.dt-results-dash-grid {
+  display: grid;
+  grid-template-columns: 1.2fr 1fr;
+  gap: 1rem;
+  align-items: stretch;
+}
+
+.dt-sidebar-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 0.5rem 1.5rem;
+  margin-bottom: 1.5rem;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.dt-sidebar-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.dt-sidebar-footer {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.dt-sidebar-exit-mobile {
+  display: none;
+}
+
+@media (max-width: 960px) {
+  .dashboard-layout {
+    flex-direction: column;
+    height: auto;
+    min-height: 100vh;
+    overflow: visible;
+  }
+  .dashboard-sidebar {
+    width: 100%;
+    padding: 0.9rem 1rem;
+    border-right: none;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+  }
+  .dt-sidebar-top {
+    padding: 0 0 0.75rem;
+    margin-bottom: 0.75rem;
+  }
+  .dt-sidebar-exit-mobile {
+    display: inline-flex;
+    align-items: center;
+    padding: 6px 12px;
+    border-radius: 999px;
+    border: 1px solid rgba(255, 255, 255, 0.25);
+    background-color: transparent;
+    color: rgba(255, 255, 255, 0.88);
+    font-size: 0.75rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .dt-sidebar-nav {
+    flex-direction: row;
+    overflow-x: auto;
+    gap: 6px;
+    padding-bottom: 2px;
+  }
+  .dt-sidebar-nav button {
+    white-space: nowrap;
+    padding: 8px 12px !important;
+    font-size: 0.78rem !important;
+  }
+  .dt-sidebar-footer {
+    display: none;
+  }
+  .dashboard-main {
+    padding: 1rem;
+    height: auto;
+    overflow: visible;
+    gap: 1rem;
+  }
+  .dt-camera-grid {
+    grid-template-columns: 1fr;
+  }
+  .dt-results-dash-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 640px) {
+  .dt-stats-grid {
+    grid-template-columns: 1fr;
+    gap: 0.65rem;
+  }
+  .stat-pill-card {
+    padding: 0.75rem 1rem;
+  }
+  .palette-card {
+    padding: 1.15rem;
+    border-radius: 14px;
+  }
+}
