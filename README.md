@@ -1,194 +1,107 @@
-# Dental AI Screening & Clinical Triage Application
+# Dentiva — Dental AI Screening & Clinical Triage
 
-A production-grade, high-performance Dental AI inference service and web application powered by **ONNX Runtime**, **FastAPI**, and modern client-side camera capture.
-
-Designed for sub-10ms clinical triage of oral conditions using a lightweight, optimized vision model.
+A full-stack dental optical screening and clinical triage platform powered by **Django REST Framework**, **ONNX Runtime**, and **React + Vite**.
 
 ---
 
-## 🚀 Key Features
+## Key Features
 
-* **Sub-5ms Inference**: Runs on CPU via ONNX Runtime vectorization (AVX2/AVX-512) — **zero expensive GPU required**.
-* **Dual Camera & Upload Viewfinder**:
-  * Live camera stream (`getUserMedia`) with an anatomical dental arch alignment guide.
-  * Switch between front and rear lenses (environmental camera for oral close-ups).
-  * High-resolution drag & drop fallback for pre-captured dental images.
-* **Pre-Inference Quality Gate**:
-  * Rejects underexposed (< 45 brightness) or overexposed (> 225 brightness) images.
-  * Rejects blurry or motion-degraded photos using edge-variance filtering.
-* **Clinical Guidance Engine**:
-  * Evaluates 5 conditions: **Caries**, **Gingivitis**, **Oral Ulcers**, **Tooth Discoloration**, and **Hypodontia**.
-  * Outputs urgency classification (High, Moderate, Low), condition description, and recommended next steps.
-* **Production Defenses**:
-  * 5 MB payload ceiling to prevent memory starvation.
-  * Optional `X-API-Key` authentication via environment variable `DENTAL_API_KEY`.
-  * Complete CORS headers for cross-origin or native app consumption.
-  * Built-in `/v1/health` and `/v1/ready` probes for container orchestration.
-  * Ready-to-deploy multi-stage `Dockerfile` and `docker-compose.yml`.
+- **Chairside Optical Screening**: Evaluates intraoral photographs across five conditions: **Dental Caries**, **Gingivitis**, **Oral Ulcers**, **Tooth Discoloration**, and **Hypodontia**.
+- **CPU-Optimized ONNX Inference**: Runs inference on CPU via ONNX Runtime without requiring a dedicated GPU.
+- **On-Demand Camera & External USB Support**:
+  - Camera remains off in standby until explicitly enabled by the clinician.
+  - Supports built-in and external USB/intraoral cameras (`enumerateDevices` selector).
+  - Releases the camera hardware immediately upon image capture or mode switch.
+  - Drag-and-drop / file upload fallback (`JPEG`, `PNG`, `WebP` up to 5 MB).
+- **Pre-Inference Quality Gate**: Filters underexposed, overexposed, or blurry images before inference.
+- **Patient Intake & Audit Logs**: Collapsible patient intake workflow and scan history tracking.
 
 ---
 
-## 📁 Repository Structure
+## Repository Structure
 
-```
+```text
 dental_inference_service/
-├── run.py                          # 1-command local launcher (auto-opens browser)
-├── docker-compose.yml              # Production container orchestration
-├── dental_inference_service/
-│   ├── dental_model_v2.0.0.onnx    # Locked, versioned ONNX model weights (44.7 MB)
-│   ├── model_metadata.json         # Input specs, thresholds, and validation metrics
-│   ├── inference_service.py        # Core FastAPI service & ONNX execution engine
-│   ├── requirements.txt            # Python dependencies
-│   ├── Dockerfile                  # Lightweight multi-stage Docker image
-│   ├── .env.example                # Environment variable configuration template
-│   ├── test_parity.py              # Reference parity verification suite
-│   ├── test_client.py              # End-to-end service test suite
-│   └── static/
-│       └── index.html              # Responsive Web Application (Camera + UI Dashboard)
+├── backend/                          # Django REST API + ONNX inference service
+│   ├── dental_backend/               # Project settings, URLs, WSGI/ASGI
+│   ├── screening/                    # Screening app, views, models, ONNX service
+│   ├── model_store/                  # ONNX model & metadata
+│   ├── manage.py
+│   └── requirements.txt
+├── frontend/                         # React + Vite landing page & clinical dashboard
+│   ├── public/
+│   │   ├── _redirects                # Cloudflare Pages SPA fallback
+│   │   └── images/                   # Static landing page assets
+│   ├── src/
+│   │   ├── components/               # Landing, CameraViewfinder, ResultsDashboard, Sidebar, etc.
+│   │   └── config.js                 # Reads VITE_API_URL for API requests
+│   ├── .env.example
+│   └── package.json
+├── render.yaml                       # Render Blueprint for backend + ONNX service
+└── .gitignore
 ```
 
 ---
 
-## ⚡ Quickstart: Running Locally
+## Local Development
 
-### Option A: Using Python (Instant)
-
-1. Make sure Python 3.10+ is installed.
-2. Install the required dependencies:
-   ```bash
-   pip install -r dental_inference_service/requirements.txt
-   ```
-3. Run the application:
-   ```bash
-   python run.py
-   ```
-4. Open your browser at:
-   - **Web App**: [http://localhost:8000](http://localhost:8000)
-   - **Interactive API Docs (Swagger UI)**: [http://localhost:8000/docs](http://localhost:8000/docs)
-
----
-
-### Option B: Using Docker & Docker Compose (Production Ready)
-
-Run the containerized service with resource limits (2 vCPU, 2 GB RAM):
+### 1. Backend (Django + ONNX)
 
 ```bash
-docker compose up --build -d
+cd backend
+pip install -r requirements.txt
+python manage.py migrate
+python manage.py runserver 8000
 ```
 
-View live logs:
+### 2. Frontend (React + Vite)
+
 ```bash
-docker compose logs -f
+cd frontend
+npm install
+npm run dev
 ```
 
-To stop the service:
-```bash
-docker compose down
-```
+Open `http://localhost:5173` in your browser. By default, the frontend connects to `http://localhost:8000` when `VITE_API_URL` is not set.
 
 ---
 
-## 📡 API Reference
+## Deployment
 
-### 1. Health Probe
-```http
-GET /v1/health
-```
-**Response (200 OK):**
-```json
-{
-  "status": "ok",
-  "service": "dental-inference",
-  "timestamp": 1732951800.0
-}
-```
+### Backend + Dental Inference Service (Render)
 
-### 2. Readiness Probe
-```http
-GET /v1/ready
-```
-**Response (200 OK):**
-```json
-{
-  "status": "ready",
-  "model_version": "2.0.0",
-  "labels": ["Caries", "Gingivitis", "Ulcers", "Tooth Discoloration", "Hypodontia"],
-  "opset": 17,
-  "auth_enabled": false
-}
-```
+1. Push this repository to GitHub.
+2. In Render, select **New → Blueprint** and connect the repository (`render.yaml` is at the repo root).
+3. Render provisions the Python web service from `backend/` using Gunicorn (`dental_backend.wsgi:application`) with `/api/v1/health/` as the health check.
+4. Configure environment variables in the Render dashboard as needed:
+   - `SECRET_KEY`: Auto-generated by Render (`generateValue: true`).
+   - `DEBUG`: `False`
+   - `CORS_ALLOWED_ORIGINS`: Your Cloudflare Pages URL (optional; `*.pages.dev` origins are also matched).
 
-### 3. Predict Oral Conditions
-```http
-POST /v1/predict
-Content-Type: multipart/form-data
-Header: X-API-Key: <your-key>  (optional)
+### Frontend (Cloudflare Pages)
 
-file: <binary image: JPEG, PNG, or WebP, max 5MB>
-```
-
-**Successful Response (200 OK):**
-```json
-{
-  "request_id": "7f8b9a1c-3d2e-4f5a-8b9c-0d1e2f3a4b5c",
-  "api_version": "v1",
-  "model_version": "2.0.0",
-  "quality": {
-    "accepted": true,
-    "reason": null,
-    "metrics": {
-      "brightness": 128.4,
-      "sharpness": 210.8
-    }
-  },
-  "primary_finding": {
-    "label": "Caries",
-    "confidence": 0.8842,
-    "percentage": 88.4
-  },
-  "findings": [
-    { "label": "Caries", "confidence": 0.8842, "percentage": 88.4 },
-    { "label": "Tooth Discoloration", "confidence": 0.2215, "percentage": 22.2 }
-  ],
-  "all_probabilities": {
-    "Caries": 0.8842,
-    "Gingivitis": 0.0410,
-    "Ulcers": 0.0120,
-    "Tooth Discoloration": 0.2215,
-    "Hypodontia": 0.0031
-  },
-  "clinical_guidance": {
-    "title": "Dental Caries (Tooth Decay / Cavity)",
-    "urgency": "High",
-    "description": "Localized destruction of dental hard tissues by acidic by-products...",
-    "next_steps": "Schedule an in-person dental consultation for clinical examination..."
-  },
-  "recommendation": "see_dentist",
-  "disclaimer": "Screening support only, not a clinical diagnosis. Always consult a licensed dentist.",
-  "latency_ms": 18.25,
-  "pure_inference_ms": 4.12
-}
-```
-
-**Quality Rejection Response (422 Unprocessable Content):**
-```json
-{
-  "request_id": "8a9b0c1d-...",
-  "quality": {
-    "accepted": false,
-    "reason": "Image is blurry or out of focus. Hold steady and tap screen to focus directly on teeth.",
-    "metrics": { "brightness": 115.0, "sharpness": 84.2 }
-  },
-  "findings": [],
-  "recommendation": "retake_photo",
-  "latency_ms": 7.4
-}
-```
+1. In Cloudflare Pages, connect the same GitHub repository.
+2. Set the build configuration:
+   - **Root directory**: `frontend`
+   - **Build command**: `npm run build`
+   - **Build output directory**: `dist`
+3. Add environment variable:
+   - `VITE_API_URL`: Your live Render backend URL (for example, `https://<your-service>.onrender.com`).
 
 ---
 
-## 🔒 Security & Production Guidelines
+## API Reference
 
-1. **HTTPS Enforcement**: Web camera access (`navigator.mediaDevices.getUserMedia`) is strictly forbidden by modern browsers over unencrypted HTTP. When deploying to production (e.g. AWS, GCP, DigitalOcean), place a reverse proxy (Nginx or Cloudflare) with an SSL certificate in front.
-2. **API Keys**: Set the `DENTAL_API_KEY` environment variable in production. External API calls will be required to pass the matching `X-API-Key` header.
-3. **Data Privacy**: Images are processed directly in RAM and never written to disk by default, adhering to zero-retention health privacy guidelines.
+| Method | Endpoint | Description |
+| :--- | :--- | :--- |
+| `GET` | `/api/v1/health/` | Service health check |
+| `GET` | `/api/v1/ready/` | Model readiness and metadata |
+| `POST` | `/api/v1/predict/` | Multipart image upload (`file`) + optional patient metadata |
+| `GET` | `/api/v1/history/` | Recent screening audit logs |
+
+---
+
+## Security & Medical Notice
+
+- Never commit `.env` files, `db.sqlite3`, or production `SECRET_KEY` values to version control (excluded via `.gitignore`).
+- Dentiva is a clinical decision-support aid intended for use by licensed dental professionals. It does not provide an autonomous diagnosis; final clinical determinations remain the responsibility of the attending clinician.
