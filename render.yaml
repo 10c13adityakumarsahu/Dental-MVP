@@ -4,7 +4,8 @@ services:
     runtime: python
     plan: free
     buildCommand: >-
-      cd frontend && npm ci && npm run build &&
+      cd frontend && rm -rf node_modules package-lock.json &&
+      npm install --no-audit --no-fund && npm run build &&
       cd ../backend && pip install -r requirements.txt &&
       python manage.py collectstatic --noinput &&
       python manage.py migrate --noinput
