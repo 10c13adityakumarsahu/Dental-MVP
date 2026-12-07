@@ -11,6 +11,8 @@ class ScreeningRecord(models.Model):
     chief_complaint = models.TextField(blank=True, default='')
     accepted = models.BooleanField(default=True)
     rejection_reason = models.CharField(max_length=255, blank=True, null=True)
+    model_version = models.CharField(max_length=32, blank=True, default='')
+    recommendation = models.CharField(max_length=50, blank=True, default='')
     top_condition = models.CharField(max_length=100, blank=True, null=True)
     confidence = models.FloatField(null=True, blank=True)
     urgency = models.CharField(max_length=50, blank=True, null=True)

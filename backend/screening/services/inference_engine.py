@@ -102,6 +102,10 @@ class DentalInferenceEngine:
     def model_version(self):
         return self._metadata["model_version"]
 
+    @property
+    def metadata(self):
+        return self._metadata
+
     def check_image_quality(self, img: Image.Image) -> dict:
         """Evaluates exposure, brightness, and edge sharpness variance."""
         gray = img.convert("L")
