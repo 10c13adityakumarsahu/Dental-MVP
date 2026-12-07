@@ -394,6 +394,12 @@
       color: #38bdf8;
     }
 
+    .urgency-healthy {
+      background: rgba(16, 185, 129, 0.2);
+      border: 1px solid #10b981;
+      color: #34d399;
+    }
+
     .confidence-meter-container {
       display: flex;
       flex-direction: column;
@@ -568,7 +574,7 @@
         </div>
         <div>
           <h1 class="brand-title">DentalAI Triage</h1>
-          <p style="font-size: 0.75rem; color: #64748b;">ONNX Vision Engine v2.0.0</p>
+          <p style="font-size: 0.75rem; color: #64748b;">ONNX Vision Engine v3.0.0</p>
         </div>
       </div>
       <div class="badge-status" id="systemHealthBadge">
@@ -914,31 +920,54 @@
       resultsSection.style.display = 'flex';
       resultsSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
 
-      const primary = data.primary_finding;
+      const recommendation = data.recommendation;
+      const findings = Array.isArray(data.findings) ? data.findings : [];
+      const primary = data.primary_finding || (
+        findings.length > 0
+          ? { label: findings[0].label, percentage: (findings[0].confidence * 100).toFixed(1) }
+          : null
+      );
       const guidance = data.clinical_guidance || {};
+      const badge = document.getElementById('urgencyBadge');
 
-      if (!primary) {
+      if (recommendation === 'routine_checkup') {
+        document.getElementById('primaryFindingTitle').textContent = 'Healthy / Routine Checkup';
+        badge.className = 'urgency-badge urgency-healthy';
+        badge.textContent = 'Healthy';
+        const pct = primary ? primary.percentage : '85.0';
+        document.getElementById('confidencePercentage').textContent = `${pct}%`;
+        setTimeout(() => {
+          document.getElementById('progressBarFill').style.width = `${pct}%`;
+        }, 50);
+        document.getElementById('guidanceDescription').textContent =
+          guidance.description || 'No obvious signs of the 5 screened conditions detected. Continue routine brushing and regular dental checkups.';
+        document.getElementById('guidanceSteps').textContent =
+          guidance.next_steps ? '• Recommendation: ' + guidance.next_steps : '• Recommendation: Maintain daily oral hygiene and regular dental checkups.';
+      } else if (recommendation === 'inconclusive_retake' || !primary) {
         document.getElementById('primaryFindingTitle').textContent = 'Inconclusive Result';
-        const badge = document.getElementById('urgencyBadge');
         badge.className = 'urgency-badge urgency-low';
         badge.textContent = 'Retake Recommended';
         document.getElementById('confidencePercentage').textContent = '< 65%';
         document.getElementById('progressBarFill').style.width = '35%';
+        document.getElementById('guidanceDescription').textContent =
+          guidance.description || 'The screening confidence was below the required clinical threshold.';
+        document.getElementById('guidanceSteps').textContent =
+          guidance.next_steps ? '• Recommendation: ' + guidance.next_steps : '• Recommendation: Retake the photo in bright, even lighting with teeth clearly in focus.';
       } else {
         document.getElementById('primaryFindingTitle').textContent = guidance.title || primary.label;
-        const badge = document.getElementById('urgencyBadge');
         const urgency = (guidance.urgency || 'Moderate').toLowerCase();
         badge.className = `urgency-badge urgency-${urgency === 'high' ? 'high' : urgency === 'low' ? 'low' : 'moderate'}`;
-        badge.textContent = `${guidance.urgency || 'Moderate'} Urgency`;
+        badge.textContent = guidance.urgency ? `${guidance.urgency} Urgency` : 'See Dentist';
 
         document.getElementById('confidencePercentage').textContent = `${primary.percentage}%`;
         setTimeout(() => {
           document.getElementById('progressBarFill').style.width = `${primary.percentage}%`;
         }, 50);
+        document.getElementById('guidanceDescription').textContent =
+          guidance.description || 'Potential oral condition detected during AI screening.';
+        document.getElementById('guidanceSteps').textContent =
+          guidance.next_steps ? '• Recommendation: ' + guidance.next_steps : '• Recommendation: Schedule an evaluation with a licensed dentist.';
       }
-
-      document.getElementById('guidanceDescription').textContent = guidance.description || '';
-      document.getElementById('guidanceSteps').textContent = guidance.next_steps ? '• Recommendation: ' + guidance.next_steps : '';
 
       // Render multi-class breakdown
       const breakdownList = document.getElementById('breakdownList');
@@ -954,10 +983,20 @@
           `;
           breakdownList.appendChild(item);
         });
+      } else if (findings.length > 0) {
+        findings.forEach((f) => {
+          const item = document.createElement('div');
+          item.className = 'breakdown-item';
+          item.innerHTML = `
+            <span class="breakdown-name">${f.label}</span>
+            <span class="breakdown-value">${(f.confidence * 100).toFixed(1)}%</span>
+          `;
+          breakdownList.appendChild(item);
+        });
       }
 
       // Render telemetry
-      document.getElementById('telemetryLatency').textContent = `${data.pure_inference_ms || 4.1} ms (ONNX)`;
+      document.getElementById('telemetryLatency').textContent = `${data.latency_ms || data.pure_inference_ms || 4.1} ms (ONNX)`;
       document.getElementById('telemetrySharpness').textContent = data.quality?.metrics?.sharpness || 'N/A';
       document.getElementById('telemetryBrightness').textContent = data.quality?.metrics?.brightness || 'N/A';
     }

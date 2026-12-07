@@ -19,9 +19,9 @@ export default function SettingsView() {
             Model Execution Specification
           </div>
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px', fontSize: '0.8rem' }}>
-            <div><span style={{ color: '#64748b' }}>Artifact:</span> <strong style={{ color: '#1e293b' }}>dental_model_v2.0.0.onnx</strong></div>
+            <div><span style={{ color: '#64748b' }}>Artifact:</span> <strong style={{ color: '#1e293b' }}>dental_model_v3.0.0.onnx</strong></div>
             <div><span style={{ color: '#64748b' }}>Runtime:</span> <strong style={{ color: '#1e293b' }}>CPU Execution Provider</strong></div>
-            <div><span style={{ color: '#64748b' }}>Input Dimension:</span> <strong style={{ color: '#1e293b' }}>1 × 3 × 128 × 128</strong></div>
+            <div><span style={{ color: '#64748b' }}>Input Dimension:</span> <strong style={{ color: '#1e293b' }}>1 × 3 × 224 × 224</strong></div>
             <div><span style={{ color: '#64748b' }}>Precision:</span> <strong style={{ color: '#1e293b' }}>FP32 Normalized</strong></div>
           </div>
         </div>

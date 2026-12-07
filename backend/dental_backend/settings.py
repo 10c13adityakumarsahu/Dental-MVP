@@ -91,7 +91,7 @@ REST_FRAMEWORK = {
 
 # ONNX Model Storage Directory
 MODEL_STORE_DIR = BASE_DIR / 'model_store'
-MODEL_PATH = MODEL_STORE_DIR / 'dental_model_v2.0.0.onnx'
+MODEL_PATH = MODEL_STORE_DIR / 'dental_model_v3.0.0.onnx'
 METADATA_PATH = MODEL_STORE_DIR / 'model_metadata.json'
 
 ROOT_URLCONF = 'dental_backend.urls'

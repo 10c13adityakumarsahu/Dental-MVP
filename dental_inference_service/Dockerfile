@@ -19,7 +19,7 @@ RUN pip install --no-cache-dir -r requirements.txt
 
 # Copy model, metadata, application code and web assets
 COPY model_metadata.json .
-COPY dental_model_v2.0.0.onnx .
+COPY dental_model_v3.0.0.onnx .
 COPY inference_service.py .
 COPY static/ ./static/
 

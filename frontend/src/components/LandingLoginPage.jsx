@@ -90,7 +90,7 @@ export default function LandingLoginPage({ onLogin, clinicianProfile }) {
           </div>
 
           <div style={{ fontSize: '0.75rem', color: '#a3be8c', paddingTop: '1.5rem', borderTop: '1px solid #3b5f56' }}>
-            Production Model: v2.0.0 • Institutional Dental AI Service
+            Production Model: v3.0.0 • Institutional Dental AI Service
           </div>
         </div>
 

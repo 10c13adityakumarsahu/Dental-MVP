@@ -46,8 +46,17 @@ CLINICAL_GUIDANCE = {
         "description": "Developmental agenesis of one or more teeth, leading to diastemas (gaps) and occlusal shifts.",
         "common_signs": "Unaccounted gaps in the dental arch, over-retention of primary teeth past chronological exfoliation.",
         "next_steps": "Orthodontic and prosthodontic evaluation with panoramic OPG radiography to assess arch symmetry and future restorative options."
+    },
+    "Healthy": {
+        "title": "Healthy Oral Screening",
+        "urgency": "Healthy",
+        "description": "No obvious signs of the 5 screened conditions detected. Continue routine brushing and regular dental checkups.",
+        "common_signs": "Intact enamel surfaces and healthy gingival margins without visible lesions or inflammation.",
+        "next_steps": "Continue twice-daily brushing, flossing, and routine dental checkups."
     }
 }
+
+HEALTHY_LABEL = "Healthy"
 
 class DentalInferenceEngine:
     _instance = None
@@ -69,17 +78,24 @@ class DentalInferenceEngine:
             self._metadata = json.load(f)
 
         self.classes = self._metadata["labels"]
+        input_shape = self._metadata["input_spec"]["shape"]
+        self.img_height, self.img_width = int(input_shape[2]), int(input_shape[3])
+        self.input_name = self._metadata["input_spec"].get("name", "input")
+        self.output_name = self._metadata["output_spec"].get("name", "logits")
         self.mean = np.array(self._metadata["input_spec"]["normalization"]["mean"], dtype=np.float32)
         self.std = np.array(self._metadata["input_spec"]["normalization"]["std"], dtype=np.float32)
-        self.conf_threshold = self._metadata["thresholds"]["inconclusive_min_confidence"]
-        self.secondary_threshold = self._metadata["thresholds"]["secondary_finding_min_confidence"]
+        thresholds = self._metadata["thresholds"]
+        self.conf_threshold = float(thresholds["inconclusive_min_confidence"])
+        self.healthy_conf_threshold = float(thresholds.get("healthy_min_confidence", 0.78))
+        self.healthy_max_pathology_prob = float(thresholds.get("healthy_max_pathology_prob", 0.20))
+        self.secondary_threshold = float(thresholds["secondary_finding_min_confidence"])
 
         # Initialize ONNX Runtime with CPU vectorization for sub-5ms latency
         self._session = ort.InferenceSession(model_path, providers=["CPUExecutionProvider"])
 
         # Warmup pass
-        dummy = np.zeros((1, 3, 128, 128), dtype=np.float32)
-        self._session.run(["logits"], {"input": dummy})
+        dummy = np.zeros((1, 3, self.img_height, self.img_width), dtype=np.float32)
+        self._session.run([self.output_name], {self.input_name: dummy})
         logger.info("ONNX Runtime session initialized & warmed up successfully.")
 
     @property
@@ -121,9 +137,9 @@ class DentalInferenceEngine:
         }
 
     def preprocess_image(self, img: Image.Image) -> np.ndarray:
-        """Preprocesses image to exact (1, 3, 128, 128) normalized tensor."""
+        """Preprocesses image to exact (1, 3, H, W) normalized tensor."""
         rgb = img.convert("RGB")
-        resized = rgb.resize((128, 128), Image.Resampling.BILINEAR)
+        resized = rgb.resize((self.img_width, self.img_height), Image.Resampling.BILINEAR)
         arr = np.asarray(resized, dtype=np.float32) / 255.0
         arr = (arr - self.mean) / self.std
         return np.transpose(arr, (2, 0, 1))[np.newaxis, ...]
@@ -164,7 +180,7 @@ class DentalInferenceEngine:
         # 2. Preprocess & Execute ONNX
         tensor = self.preprocess_image(img)
         t_inf_start = time.perf_counter()
-        logits = self._session.run(["logits"], {"input": tensor})[0][0]
+        logits = self._session.run([self.output_name], {self.input_name: tensor})[0][0]
         pure_inf_ms = round((time.perf_counter() - t_inf_start) * 1000, 2)
         probs = self.softmax(logits)
 
@@ -174,8 +190,39 @@ class DentalInferenceEngine:
 
         all_probs = {self.classes[i]: round(float(probs[i]), 4) for i in range(len(self.classes))}
 
-        # 3. Clinical Confidence Floor Check
-        if top_conf < self.conf_threshold:
+        # 3. Asymmetric Healthy & Clinical Confidence Floor Check
+        if top_label == HEALTHY_LABEL:
+            pathology_probs = [
+                float(probs[i]) for i, label in enumerate(self.classes) if label != HEALTHY_LABEL
+            ]
+            max_pathology_prob = max(pathology_probs) if pathology_probs else 0.0
+            if top_conf >= self.healthy_conf_threshold and max_pathology_prob < self.healthy_max_pathology_prob:
+                primary_finding = {
+                    "label": HEALTHY_LABEL,
+                    "confidence": round(top_conf, 4),
+                    "percentage": round(top_conf * 100, 1),
+                }
+                findings = [
+                    {
+                        "label": HEALTHY_LABEL,
+                        "confidence": round(top_conf, 4),
+                        "percentage": round(top_conf * 100, 1),
+                        "region": None,
+                    }
+                ]
+                recommendation = "routine_checkup"
+                guidance = CLINICAL_GUIDANCE.get(HEALTHY_LABEL, {})
+            else:
+                findings = []
+                primary_finding = None
+                recommendation = "inconclusive_retake"
+                guidance = {
+                    "title": "Inconclusive Scan",
+                    "urgency": "Low",
+                    "description": f"Healthy confidence ({round(top_conf * 100, 1)}%) or pathology signal did not meet safe reassurance thresholds.",
+                    "next_steps": "Retake photo with teeth centered in the viewfinder and even illumination.",
+                }
+        elif top_conf < self.conf_threshold:
             findings = []
             primary_finding = None
             recommendation = "inconclusive_retake"
@@ -195,10 +242,11 @@ class DentalInferenceEngine:
                 {
                     "label": self.classes[i],
                     "confidence": round(float(probs[i]), 4),
-                    "percentage": round(float(probs[i]) * 100, 1)
+                    "percentage": round(float(probs[i]) * 100, 1),
+                    "region": None,
                 }
                 for i in np.argsort(probs)[::-1]
-                if probs[i] >= self.secondary_threshold
+                if self.classes[i] != HEALTHY_LABEL and float(probs[i]) >= self.secondary_threshold
             ]
             recommendation = "see_dentist"
             guidance = CLINICAL_GUIDANCE.get(top_label, {})

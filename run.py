@@ -20,7 +20,7 @@ if __name__ == "__main__":
     print("Starting Dental AI Screening & Triage Web Service...")
     print("URL: http://localhost:8000")
     print("API Docs (Swagger): http://localhost:8000/docs")
-    print("Engine: ONNX Runtime v2.0.0 (High-Speed CPU)")
+    print("Engine: ONNX Runtime v3.0.0 (High-Speed CPU)")
     print("=" * 65)
 
     # Optional: auto-open browser in 1 second
