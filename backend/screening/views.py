@@ -12,6 +12,7 @@ class HealthCheckView(APIView):
     def get(self, request):
         return Response({
             "status": "ok",
+            "api_version": "v1",
             "service": "dental-screening-django",
             "timestamp": time.time()
         })
@@ -22,6 +23,7 @@ class ReadinessView(APIView):
             engine = DentalInferenceEngine.get_instance()
             return Response({
                 "status": "ready",
+                "api_version": "v1",
                 "model_version": engine.model_version,
                 "labels": engine.classes,
                 "framework": "ONNX Runtime (CPU)",
@@ -30,6 +32,43 @@ class ReadinessView(APIView):
         except Exception as e:
             return Response(
                 {"status": "error", "detail": str(e)},
+                status=status.HTTP_503_SERVICE_UNAVAILABLE
+            )
+
+class ModelListView(APIView):
+    def get(self, request):
+        try:
+            engine = DentalInferenceEngine.get_instance()
+            return Response({
+                "api_version": "v1",
+                "models": [
+                    {
+                        "model_version": engine.model_version,
+                        "alias": engine.metadata.get("alias", "production"),
+                        "status": "loaded",
+                    }
+                ]
+            })
+        except Exception as e:
+            return Response(
+                {"models": [{"status": "not_loaded", "detail": str(e)}]},
+                status=status.HTTP_503_SERVICE_UNAVAILABLE
+            )
+
+class ModelMetadataView(APIView):
+    def get(self, request, version):
+        try:
+            engine = DentalInferenceEngine.get_instance()
+            alias = engine.metadata.get("alias", "production")
+            if version not in (engine.model_version, alias):
+                return Response(
+                    {"detail": f"Model version '{version}' not found"},
+                    status=status.HTTP_404_NOT_FOUND
+                )
+            return Response(engine.metadata)
+        except Exception as e:
+            return Response(
+                {"detail": str(e)},
                 status=status.HTTP_503_SERVICE_UNAVAILABLE
             )
 
@@ -88,6 +127,8 @@ class PredictView(APIView):
                 chief_complaint=chief_complaint,
                 accepted=quality.get("accepted", False),
                 rejection_reason=quality.get("reason"),
+                model_version=result.get("model_version", ""),
+                recommendation=result.get("recommendation", ""),
                 top_condition=primary.get("label"),
                 confidence=primary.get("confidence"),
                 urgency=result.get("clinical_guidance", {}).get("urgency"),

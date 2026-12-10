@@ -7,6 +7,7 @@ export default function ResultsDashboard({ result, onReset }) {
   const metrics = quality.metrics || {};
   const patient = result?.patient || {};
   const urgency = (guidance.urgency || 'Moderate').toLowerCase();
+  const isHealthy = result?.recommendation === 'routine_checkup' || urgency === 'healthy';
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
@@ -71,10 +72,10 @@ export default function ResultsDashboard({ result, onReset }) {
                 fontWeight: '700',
                 padding: '4px 10px',
                 borderRadius: '999px',
-                backgroundColor: urgency === 'high' ? '#fee2e2' : urgency === 'low' ? '#e0f2fe' : '#fef3c7',
-                color: urgency === 'high' ? '#991b1b' : urgency === 'low' ? '#0369a1' : '#92400e'
+                backgroundColor: isHealthy ? '#dcfce7' : urgency === 'high' ? '#fee2e2' : urgency === 'low' ? '#e0f2fe' : '#fef3c7',
+                color: isHealthy ? '#166534' : urgency === 'high' ? '#991b1b' : urgency === 'low' ? '#0369a1' : '#92400e'
               }}>
-                {guidance.urgency || 'Moderate'} Urgency
+                {isHealthy ? 'Healthy' : `${guidance.urgency || 'Moderate'} Urgency`}
               </span>
             </div>
 
